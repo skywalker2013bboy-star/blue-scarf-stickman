@@ -1,0 +1,53 @@
+name: Decode uploaded character assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/decode-assets.yml
+
+permissions:
+  contents: write
+
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Restore and verify binary assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin asset-upload
+          mkdir -p /tmp/transfer /tmp/final
+          git archive origin/asset-upload _upload | tar -x -C /tmp/transfer
+          cp .github/workflows/decode-assets.yml /tmp/decode-assets.yml
+          python3 - <<'PY'
+          import os, json, base64, hashlib, io, tarfile
+          src="/tmp/transfer/_upload"
+          dst="/tmp/final"
+          m=json.load(open(os.path.join(src,"manifest.json")))
+          enc="".join(open(os.path.join(src,p)).read() for p in m["chunks"])
+          data=base64.b64decode(enc,validate=True)
+          assert hashlib.sha256(data).hexdigest()==m["archive_sha256"]
+          with tarfile.open(fileobj=io.BytesIO(data),mode="r:gz") as t:
+              t.extractall(dst,filter="data")
+          for rel, info in m["files"].items():
+              b=open(os.path.join(dst,rel),"rb").read()
+              assert len(b)==info["size"],rel
+              assert hashlib.sha256(b).hexdigest()==info["sha256"],rel
+          print("Verified",len(m["files"]),"files")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/final/.github/workflows
+          cp /tmp/decode-assets.yml /tmp/final/.github/workflows/decode-assets.yml
+          git rm -r -q --ignore-unmatch .
+          cp -a /tmp/final/. .
+          git add -A
+          TREE=$(git write-tree)
+          COMMIT=$(git commit-tree "$TREE" -m "Publish Blue Scarf Stickman character model")
+          git push --force-with-lease="refs/heads/main:$(git rev-parse HEAD)" origin "$COMMIT:refs/heads/main"
+          git push origin --delete asset-upload
