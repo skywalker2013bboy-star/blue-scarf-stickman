@@ -163,70 +163,43 @@ The first script builds the meshes, the second adds materials, the rig, and anim
 
 All files are stored in regular Git. No Git LFS is required.
 
-## First-Person Variant
+## First-Person Variant (Floating Stylized White Hands)
 
-![First-person look-down walk, mid-stride](first_person/renders/fp_walk_lookdown_legs.png)
+![First-person floating stylized white hands hero render](first_person/renders/fp_hero_hands.png)
 
-The first-person variant is the same Blue Scarf Stickman, set up for a camera placed in the character's head. The head, mouth, scarf, and upper torso are hidden from that camera, so the view shows the stub arm with the white outlined circle hand in front of you, and the legs and feet walking below when you look down. The meshes, tube thickness, black toon materials, and outline are the same as the base character.
+The first-person variant replaces the arm/legs view with **two floating stylized white hands** (no arms — clean rounded Rayman-style floating wrist caps) rendered in heavy 3-band cel shading with a bold glossy specular, Fresnel rim highlight, and thick black inverted-hull outline to match Blue Scarf Stickman.
 
-### Camera setup
+### Pose & Combat Sheets
 
-The camera `FP_Camera` is parented to the `head` bone of `StickmanRig`, so the head motion in the walk animation moves the camera.
+![15 Expressions and Gestures](first_person/renders/fp_pose_sheet.png)
 
-| Setting | Value |
+![17 Combat Poses](first_person/renders/fp_combat_sheet.png)
+
+### Model Specs & Camera
+
+| Spec | Value |
 | --- | --- |
-| Eye position | `(0, 0.40, 1.72)` in Blender space, about 0.18 m behind the earlier setup so the trailing leg stays in front of the camera when looking down |
-| Default pitch | 10° down, vertical field of view 80° |
-| Look-down view | 45° down, vertical field of view 90°, lens shift Y −0.12, yaw 18° so the two legs separate on screen |
-| Near clip | 0.03 |
-| Hidden from the first-person camera | `Head`, `Mouth`, `ScarfBand`, `ScarfTail`, `UpperBody_FPHidden` |
+| Base Hand Mesh | Refined from Blender Studio Human Base Meshes v1.4.1 (`Hand  - Realistic`), licensed **CC0 1.0 Public Domain**, stylized in Blender 5.3.1 (slimmer palm, tapered simplified fingers, smoothed fine detail, sleek rounded wrist cap) |
+| Export Poly Count | 11,652 vertices / 23,288 triangles total across both hands (including baked inverted-hull black outline; 5,826 verts / 11,644 tris per hand) |
+| Rig (`StickmanHandsRig`) | 35 bones: `root`, `hand_anchor.L/R`, `wrist.L/R`, and 3 bones per finger & thumb (`thumb_01..03`, `index_01..03`, `middle_01..03`, `ring_01..03`, `pinky_01..03` mirrored L/R) |
+| Camera (`FP_Camera`) | Eye at `(0, 0, 1.60)` looking `+Y`, 22 mm lens (~78.5° horizontal FOV), near clip `0.02` |
+| GLB/FBX Materials | `Toon_White` and `Outline_Black` exported as non-emissive Principled BSDF (`emissiveFactor` omitted) so there is zero white glow washout in Unity, Godot, Unreal, or three.js |
 
-In the exported files the head, mouth, and scarf are included and tagged with the custom property `first_person_hidden = true`, so a game can hide them by name or by that property. `UpperBody_FPHidden` is the upper-body part of the body mesh and should also be hidden in first person; the arms and legs stay in the `Body` mesh.
+### Included Poses & Animations (38 Actions)
 
-### Animations
+All 32 poses (1-frame actions) and 6 multi-frame animations are embedded in the `.blend`, `.glb`, and `.fbx` files:
 
-| Action | Blender frames | Description |
-| --- | --- | --- |
-| `FP_Idle` | 1–48 at 24 fps | Gentle idle |
-| `FP_Walk` | 1–25 at 24 fps | 24-frame looping walk (frame 25 repeats frame 1). The legs swing forward and back with the feet lifting and planting, the left arm and circle hand bob and swing in view, and the head bobs twice and sways once per loop, which gives the camera a light bob and sway. |
-
-[preview.mp4](first_person/preview.mp4) is a 5-second, 1280 × 720, 24 fps loop of `FP_Walk` from the look-down view. Other views: [idle forward](first_person/renders/fp_idle_forward.png), [walk forward](first_person/renders/fp_walk_forward.png), and [third-person view of the camera setup](first_person/renders/fp_third_person_camera.png).
+- **15 Expressions & Gestures:** `Pose_Idle_Relaxed`, `Pose_Open_Palm_Stop`, `Pose_Wave`, `Pose_Point`, `Pose_Thumbs_Up`, `Pose_Thumbs_Down`, `Pose_Peace`, `Pose_OK_Sign`, `Pose_Finger_Gun`, `Pose_Shrug_Hands`, `Pose_Clap_Ready`, `Pose_Grab_Reach`, `Pose_Beckon`, `Pose_Count_1_2_3`, `Pose_Fist`
+- **17 Combat Poses:** `Combat_Guard_Boxing`, `Combat_Jab`, `Combat_Cross`, `Combat_Uppercut`, `Combat_Hook`, `Combat_Palm_Strike`, `Combat_Knife_Hand_Chop`, `Combat_Block_Cross_Arms`, `Combat_Claw_Swipe`, `Combat_Energy_Charge`, `Combat_Energy_Blast`, `Combat_Grapple_Grab`, `Combat_Parry`, `Combat_Taunt_Come_On`, `Combat_Victory_Fist_Pump`, `Combat_Kung_Fu_Crane`, `Combat_Double_Palm_Push`
+- **6 Animations (24 fps):** `Anim_FP_Idle_Float` (48f loop), `Anim_FP_Walk_Bob` (24f loop), `Anim_Punch_Combo` (60f: Guard → Jab → Cross → Hook → Guard), `Anim_Block` (30f), `Anim_Chop` (30f), `Anim_Energy_Charge_Blast` (60f)
 
 ### Files
 
 | File | Contents |
 | --- | --- |
-| [first_person/blue_scarf_stickman_fp.blend](first_person/blue_scarf_stickman_fp.blend) | Blender source with the rig, `FP_Camera`, and both first-person actions |
-| [first_person/blue_scarf_stickman_fp.glb](first_person/blue_scarf_stickman_fp.glb) | Rigged GLB with `FP_Idle`, `FP_Walk`, and the camera. The toon materials have no emission. |
-| [first_person/blue_scarf_stickman_fp.fbx](first_person/blue_scarf_stickman_fp.fbx) | Rigged FBX with both actions and the camera |
-| [first_person/roblox/blue_scarf_stickman_fp_roblox.fbx](first_person/roblox/blue_scarf_stickman_fp_roblox.fbx) | Same FBX scaled toward about 5 studs in height |
-| [first_person/preview.mp4](first_person/preview.mp4) | Look-down walk preview |
-| [first_person/renders/](first_person/renders/) | First-person renders |
-
-### Using the first-person variant
-
-**Unity.** Import `first_person/blue_scarf_stickman_fp.fbx`, set the rig to **Generic**, and enable **Loop Time** on `FP_Walk` and `FP_Idle`. Put the player camera at the imported `FP_Camera`, or parent your own camera to the `head` bone with a near clip plane of about 0.03. Hide `Head`, `Mouth`, `ScarfBand`, `ScarfTail`, and `UpperBody_FPHidden`, then play `FP_Walk` while moving.
-
-**Godot.** Import `first_person/blue_scarf_stickman_fp.glb`. Use its `AnimationPlayer` and set `FP_Walk` to loop. Make the imported `FP_Camera` current, set its near plane to 0.03, and hide the objects listed above. Pitch the camera down about 45° when you want the legs in view.
-
-**three.js.** Load the GLB with `GLTFLoader`, play `FP_Walk` with an `AnimationMixer`, and use the camera stored in the file:
-
-```js
-new GLTFLoader().load("/first_person/blue_scarf_stickman_fp.glb", (gltf) => {
-  scene.add(gltf.scene);
-  for (const name of ["Head", "Mouth", "ScarfBand", "ScarfTail", "UpperBody_FPHidden"]) {
-    const obj = gltf.scene.getObjectByName(name);
-    if (obj) obj.visible = false;
-  }
-  const fpCam = gltf.cameras.find((c) => c.name === "FP_Camera");
-  fpCam.near = 0.03;
-  fpCam.updateProjectionMatrix();
-  const mixer = new THREE.AnimationMixer(gltf.scene);
-  const walk = THREE.AnimationClip.findByName(gltf.animations, "FP_Walk");
-  if (walk) mixer.clipAction(walk).play();
-});
-```
-
-Render with `fpCam` instead of your orbit camera. Because the camera is attached to the head bone, the walk animation supplies the bob.
-
-**Roblox Studio.** Import `first_person/roblox/blue_scarf_stickman_fp_roblox.fbx` with the **3D Importer** as a rigged model. In a first-person LocalScript, set the camera to follow the head, hide the head, scarf, and upper-body parts locally, and play `FP_Walk` on the model's `AnimationController` while the character moves. Roblox does not use the Blender camera object, so set the look-down pitch in your own camera script.
+| [first_person/blue_scarf_stickman_fp_hands.blend](first_person/blue_scarf_stickman_fp_hands.blend) | Blender 5.3.1 source with heavy 3-band cel-shading + glossy rim shader, Solidify outline, `StickmanHandsRig`, `FP_Camera`, and all 38 actions |
+| [first_person/blue_scarf_stickman_fp_hands.glb](first_person/blue_scarf_stickman_fp_hands.glb) | Rigged GLB with baked inverted-hull outline, non-emissive materials, `FP_Camera`, and all 38 actions |
+| [first_person/blue_scarf_stickman_fp_hands.fbx](first_person/blue_scarf_stickman_fp_hands.fbx) | Rigged FBX with baked outline and all 38 actions |
+| [first_person/renders/fp_hero_hands.png](first_person/renders/fp_hero_hands.png) | 1280 × 720 first-person hero render (`Pose_Idle_Relaxed`) |
+| [first_person/renders/fp_pose_sheet.png](first_person/renders/fp_pose_sheet.png) | Labeled 15-pose expression & gesture sheet |
+| [first_person/renders/fp_combat_sheet.png](first_person/renders/fp_combat_sheet.png) | Labeled 17-pose combat sheet |
