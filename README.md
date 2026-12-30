@@ -162,3 +162,71 @@ The first script builds the meshes, the second adds materials, the rig, and anim
 ## Downloading
 
 All files are stored in regular Git. No Git LFS is required.
+
+## First-Person Variant
+
+![First-person look-down walk, mid-stride](first_person/renders/fp_walk_lookdown_legs.png)
+
+The first-person variant is the same Blue Scarf Stickman, set up for a camera placed in the character's head. The head, mouth, scarf, and upper torso are hidden from that camera, so the view shows the stub arm with the white outlined circle hand in front of you, and the legs and feet walking below when you look down. The meshes, tube thickness, black toon materials, and outline are the same as the base character.
+
+### Camera setup
+
+The camera `FP_Camera` is parented to the `head` bone of `StickmanRig`, so the head motion in the walk animation moves the camera.
+
+| Setting | Value |
+| --- | --- |
+| Eye position | `(0, 0.40, 1.72)` in Blender space, about 0.18 m behind the earlier setup so the trailing leg stays in front of the camera when looking down |
+| Default pitch | 10° down, vertical field of view 80° |
+| Look-down view | 45° down, vertical field of view 90°, lens shift Y −0.12, yaw 18° so the two legs separate on screen |
+| Near clip | 0.03 |
+| Hidden from the first-person camera | `Head`, `Mouth`, `ScarfBand`, `ScarfTail`, `UpperBody_FPHidden` |
+
+In the exported files the head, mouth, and scarf are included and tagged with the custom property `first_person_hidden = true`, so a game can hide them by name or by that property. `UpperBody_FPHidden` is the upper-body part of the body mesh and should also be hidden in first person; the arms and legs stay in the `Body` mesh.
+
+### Animations
+
+| Action | Blender frames | Description |
+| --- | --- | --- |
+| `FP_Idle` | 1–48 at 24 fps | Gentle idle |
+| `FP_Walk` | 1–25 at 24 fps | 24-frame looping walk (frame 25 repeats frame 1). The legs swing forward and back with the feet lifting and planting, the left arm and circle hand bob and swing in view, and the head bobs twice and sways once per loop, which gives the camera a light bob and sway. |
+
+[preview.mp4](first_person/preview.mp4) is a 5-second, 1280 × 720, 24 fps loop of `FP_Walk` from the look-down view. Other views: [idle forward](first_person/renders/fp_idle_forward.png), [walk forward](first_person/renders/fp_walk_forward.png), and [third-person view of the camera setup](first_person/renders/fp_third_person_camera.png).
+
+### Files
+
+| File | Contents |
+| --- | --- |
+| [first_person/blue_scarf_stickman_fp.blend](first_person/blue_scarf_stickman_fp.blend) | Blender source with the rig, `FP_Camera`, and both first-person actions |
+| [first_person/blue_scarf_stickman_fp.glb](first_person/blue_scarf_stickman_fp.glb) | Rigged GLB with `FP_Idle`, `FP_Walk`, and the camera. The toon materials have no emission. |
+| [first_person/blue_scarf_stickman_fp.fbx](first_person/blue_scarf_stickman_fp.fbx) | Rigged FBX with both actions and the camera |
+| [first_person/roblox/blue_scarf_stickman_fp_roblox.fbx](first_person/roblox/blue_scarf_stickman_fp_roblox.fbx) | Same FBX scaled toward about 5 studs in height |
+| [first_person/preview.mp4](first_person/preview.mp4) | Look-down walk preview |
+| [first_person/renders/](first_person/renders/) | First-person renders |
+
+### Using the first-person variant
+
+**Unity.** Import `first_person/blue_scarf_stickman_fp.fbx`, set the rig to **Generic**, and enable **Loop Time** on `FP_Walk` and `FP_Idle`. Put the player camera at the imported `FP_Camera`, or parent your own camera to the `head` bone with a near clip plane of about 0.03. Hide `Head`, `Mouth`, `ScarfBand`, `ScarfTail`, and `UpperBody_FPHidden`, then play `FP_Walk` while moving.
+
+**Godot.** Import `first_person/blue_scarf_stickman_fp.glb`. Use its `AnimationPlayer` and set `FP_Walk` to loop. Make the imported `FP_Camera` current, set its near plane to 0.03, and hide the objects listed above. Pitch the camera down about 45° when you want the legs in view.
+
+**three.js.** Load the GLB with `GLTFLoader`, play `FP_Walk` with an `AnimationMixer`, and use the camera stored in the file:
+
+```js
+new GLTFLoader().load("/first_person/blue_scarf_stickman_fp.glb", (gltf) => {
+  scene.add(gltf.scene);
+  for (const name of ["Head", "Mouth", "ScarfBand", "ScarfTail", "UpperBody_FPHidden"]) {
+    const obj = gltf.scene.getObjectByName(name);
+    if (obj) obj.visible = false;
+  }
+  const fpCam = gltf.cameras.find((c) => c.name === "FP_Camera");
+  fpCam.near = 0.03;
+  fpCam.updateProjectionMatrix();
+  const mixer = new THREE.AnimationMixer(gltf.scene);
+  const walk = THREE.AnimationClip.findByName(gltf.animations, "FP_Walk");
+  if (walk) mixer.clipAction(walk).play();
+});
+```
+
+Render with `fpCam` instead of your orbit camera. Because the camera is attached to the head bone, the walk animation supplies the bob.
+
+**Roblox Studio.** Import `first_person/roblox/blue_scarf_stickman_fp_roblox.fbx` with the **3D Importer** as a rigged model. In a first-person LocalScript, set the camera to follow the head, hide the head, scarf, and upper-body parts locally, and play `FP_Walk` on the model's `AnimationController` while the character moves. Roblox does not use the Blender camera object, so set the look-down pitch in your own camera script.
